@@ -22,10 +22,10 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle
+      - name: Setup Gradle 9.2.1
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.11.1'
+          gradle-version: '9.2.1'
 
       - name: Extract source ZIP
         run: |
@@ -37,14 +37,11 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          root = Path("source")
-
           for pattern in ["*.gradle", "*.properties"]:
-              for file in root.rglob(pattern):
+              for file in Path("source").rglob(pattern):
                   data = file.read_bytes()
                   if data.startswith(b'\xef\xbb\xbf'):
                       file.write_bytes(data[3:])
-                      print("Fixed:", file)
           PY
 
       - name: Find Gradle project
@@ -57,6 +54,10 @@ jobs:
           fi
 
           echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+
+      - name: Update Fabric Loom
+        run: |
+          sed -i "s/1.9-SNAPSHOT/1.14-SNAPSHOT/g" "$PROJECT_DIR/build.gradle"
 
       - name: Build Evhate Client
         run: gradle -p "$PROJECT_DIR" build --no-daemon
