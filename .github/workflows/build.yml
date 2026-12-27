@@ -22,7 +22,7 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Setup Gradle 9.2.1
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
@@ -42,6 +42,7 @@ jobs:
                   data = file.read_bytes()
                   if data.startswith(b'\xef\xbb\xbf'):
                       file.write_bytes(data[3:])
+                      print("Fixed:", file)
           PY
 
       - name: Find Gradle project
@@ -53,11 +54,19 @@ jobs:
             exit 1
           fi
 
-          echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Update Fabric Loom
+      - name: Update Fabric Loom and API
         run: |
           sed -i "s/1.9-SNAPSHOT/1.14-SNAPSHOT/g" "$PROJECT_DIR/build.gradle"
+          sed -i "s/^fabric_version=.*/fabric_version=0.141.7+1.21.11/" "$PROJECT_DIR/gradle.properties"
+
+          echo "Fabric Loom:"
+          grep -i loom "$PROJECT_DIR/build.gradle"
+
+          echo "Fabric API:"
+          grep "^fabric_version=" "$PROJECT_DIR/gradle.properties"
 
       - name: Build Evhate Client
         run: gradle -p "$PROJECT_DIR" build --no-daemon
