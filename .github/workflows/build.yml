@@ -57,16 +57,16 @@ jobs:
           PROJECT_DIR=$(dirname "$BUILD_FILE")
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-      - name: Update Fabric Loom and API
+      - name: Fix Fabric configuration
         run: |
           sed -i "s/1.9-SNAPSHOT/1.14-SNAPSHOT/g" "$PROJECT_DIR/build.gradle"
+
           sed -i "s/^fabric_version=.*/fabric_version=0.141.7+1.21.11/" "$PROJECT_DIR/gradle.properties"
 
-          echo "Fabric Loom:"
-          grep -i loom "$PROJECT_DIR/build.gradle"
+          sed -i 's#net.fabricmc:yarn:${project.minecraft_version}+build.1:v2#net.fabricmc:intermediary:${project.minecraft_version}:v2#' "$PROJECT_DIR/build.gradle"
 
-          echo "Fabric API:"
-          grep "^fabric_version=" "$PROJECT_DIR/gradle.properties"
+          echo "Checking mappings:"
+          grep "mappings " "$PROJECT_DIR/build.gradle"
 
       - name: Build Evhate Client
         run: gradle -p "$PROJECT_DIR" build --no-daemon
