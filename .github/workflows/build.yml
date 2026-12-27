@@ -32,13 +32,30 @@ jobs:
           mkdir -p source
           unzip -q mod.zip -d source
 
+      - name: Fix UTF-8 BOM
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          root = Path("source")
+
+          for pattern in ["*.gradle", "*.properties"]:
+              for file in root.rglob(pattern):
+                  data = file.read_bytes()
+                  if data.startswith(b'\xef\xbb\xbf'):
+                      file.write_bytes(data[3:])
+                      print("Fixed:", file)
+          PY
+
       - name: Find Gradle project
         run: |
           BUILD_FILE=$(find source -name build.gradle -print -quit)
+
           if [ -z "$BUILD_FILE" ]; then
             echo "build.gradle tidak ditemukan"
             exit 1
           fi
+
           echo "PROJECT_DIR=$(dirname "$BUILD_FILE")" >> "$GITHUB_ENV"
 
       - name: Build Evhate Client
